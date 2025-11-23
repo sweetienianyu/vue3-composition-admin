@@ -74,6 +74,14 @@
               <el-icon><Setting /></el-icon>
               个人设置
             </el-dropdown-item>
+            <el-dropdown-item divided @click="switchRole('admin')">
+              <el-icon><Key /></el-icon>
+              切换为管理员
+            </el-dropdown-item>
+            <el-dropdown-item @click="switchRole('user')">
+              <el-icon><Lock /></el-icon>
+              切换为普通用户
+            </el-dropdown-item>
             <el-dropdown-item divided @click="handleLogout">
               <el-icon><SwitchButton /></el-icon>
               退出登录
@@ -87,12 +95,13 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import { useAuthStore } from '@/stores/auth'
 import { useAppStore } from '@/stores/app'
 
 const route = useRoute()
+const router = useRouter()
 const authStore = useAuthStore()
 const appStore = useAppStore()
 
@@ -134,7 +143,12 @@ const handleLogout = () => {
     }
   ).then(() => {
     authStore.logout()
+    router.push('/login')
   })
+}
+
+const switchRole = (role: 'admin' | 'user') => {
+  authStore.setRoles([role])
 }
 </script>
 

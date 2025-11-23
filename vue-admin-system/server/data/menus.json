@@ -1,0 +1,50 @@
+[
+  {
+    "id": 1,
+    "name": "仪表盘",
+    "path": "/dashboard",
+    "parentId": 0
+  },
+  {
+    "id": 2,
+    "name": "系统管理",
+    "path": "/system",
+    "parentId": 0
+  },
+  {
+    "id": 21,
+    "name": "用户管理",
+    "path": "/system/user",
+    "parentId": 2
+  },
+  {
+    "id": 22,
+    "name": "角色管理",
+    "path": "/system/role",
+    "parentId": 2
+  },
+  {
+    "id": 23,
+    "name": "菜单管理",
+    "path": "/system/menu",
+    "parentId": 2
+  },
+  {
+    "id": 3,
+    "name": "内容管理",
+    "path": "/content",
+    "parentId": 0
+  },
+  {
+    "id": 31,
+    "name": "文章管理",
+    "path": "/content/article",
+    "parentId": 3
+  },
+  {
+    "id": 32,
+    "name": "文件管理",
+    "path": "/content/file",
+    "parentId": 3
+  }
+]

@@ -39,11 +39,11 @@
     <!-- 操作按钮 -->
     <el-card class="action-card">
       <div class="action-buttons">
-        <el-button type="primary" @click="handleAdd">
+        <el-button type="primary" @click="handleAdd" v-permission="'user:add'">
           <el-icon><Plus /></el-icon>
           新增用户
         </el-button>
-        <el-button type="danger" @click="handleBatchDelete" :disabled="selectedIds.length === 0">
+        <el-button type="danger" @click="handleBatchDelete" :disabled="selectedIds.length === 0" v-permission="'user:delete'">
           <el-icon><Delete /></el-icon>
           批量删除
         </el-button>
@@ -94,7 +94,7 @@
         <el-table-column prop="createTime" label="创建时间" width="180" />
         <el-table-column label="操作" width="200" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" link @click="handleEdit(row)">
+            <el-button type="primary" link @click="handleEdit(row)" v-permission="'user:edit'">
               <el-icon><Edit /></el-icon>
               编辑
             </el-button>
@@ -102,7 +102,7 @@
               <el-icon><View /></el-icon>
               查看
             </el-button>
-            <el-button type="danger" link @click="handleDelete(row)">
+            <el-button type="danger" link @click="handleDelete(row)" v-permission="'user:delete'">
               <el-icon><Delete /></el-icon>
               删除
             </el-button>
@@ -158,10 +158,10 @@
         <el-form-item label="头像" prop="avatar">
           <el-upload
             class="avatar-uploader"
-            action="/api/upload"
             :show-file-list="false"
-            :on-success="handleAvatarSuccess"
+            :http-request="uploadAvatar"
             :before-upload="beforeAvatarUpload"
+            accept="image/*"
           >
             <img v-if="userForm.avatar" :src="userForm.avatar" class="avatar" />
             <el-icon v-else class="avatar-uploader-icon">
@@ -184,6 +184,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
 import type { User } from '@/types'
+import request from '@/utils/request'
 
 const loading = ref(false)
 const submitLoading = ref(false)
@@ -241,39 +242,8 @@ const userList = ref<User[]>([])
 const getUserList = async () => {
   loading.value = true
   try {
-    // 模拟API调用
-    await new Promise(resolve => setTimeout(resolve, 500))
-    
-    // 模拟数据
-    const mockData: User[] = [
-      {
-        id: 1,
-        username: 'admin',
-        email: 'admin@example.com',
-        role: 'admin',
-        status: 'active',
-        createTime: '2024-01-15 10:30:00'
-      },
-      {
-        id: 2,
-        username: 'user1',
-        email: 'user1@example.com',
-        role: 'user',
-        status: 'active',
-        createTime: '2024-01-15 09:20:00'
-      },
-      {
-        id: 3,
-        username: 'user2',
-        email: 'user2@example.com',
-        role: 'user',
-        status: 'inactive',
-        createTime: '2024-01-15 08:15:00'
-      }
-    ]
-    
-    // 根据搜索条件过滤数据
-    let filteredData = mockData
+    const res = await request.get('/users')
+    let filteredData = res.data as User[]
     if (searchForm.username) {
       filteredData = filteredData.filter(user => 
         user.username.includes(searchForm.username)
@@ -292,7 +262,7 @@ const getUserList = async () => {
     
     userList.value = filteredData
     pageInfo.total = filteredData.length
-  } catch (error) {
+  } catch {
     ElMessage.error('获取用户列表失败')
   } finally {
     loading.value = false
@@ -352,7 +322,8 @@ const handleDelete = (row: User) => {
       cancelButtonText: '取消',
       type: 'warning'
     }
-  ).then(() => {
+  ).then(async () => {
+    await request.delete(`/users/${row.id}`)
     ElMessage.success('删除成功')
     getUserList()
   })
@@ -370,7 +341,8 @@ const handleBatchDelete = () => {
       cancelButtonText: '取消',
       type: 'warning'
     }
-  ).then(() => {
+  ).then(async () => {
+    await Promise.all(selectedIds.value.map(id => request.delete(`/users/${id}`)))
     ElMessage.success('批量删除成功')
     getUserList()
   })
@@ -383,7 +355,9 @@ const handleExport = () => {
 
 // 状态变更
 const handleStatusChange = (row: User) => {
-  ElMessage.success(`用户状态已${row.status === 'active' ? '启用' : '禁用'}`)
+  request.put(`/users/${row.id}`, { status: row.status }).then(() => {
+    ElMessage.success(`用户状态已${row.status === 'active' ? '启用' : '禁用'}`)
+  })
 }
 
 // 表格选择变更
@@ -411,13 +385,16 @@ const handleSubmit = async () => {
     if (valid) {
       submitLoading.value = true
       try {
-        // 模拟API调用
-        await new Promise(resolve => setTimeout(resolve, 1000))
-        
-        ElMessage.success(dialogTitle.value === '新增用户' ? '新增成功' : '编辑成功')
+        if (dialogTitle.value === '新增用户') {
+          await request.post('/users', { username: userForm.username, email: userForm.email, roles: [userForm.role], status: userForm.status, avatar: userForm.avatar })
+          ElMessage.success('新增成功')
+        } else {
+          await request.put(`/users/${userForm.id}`, { username: userForm.username, email: userForm.email, roles: [userForm.role], status: userForm.status, avatar: userForm.avatar })
+          ElMessage.success('编辑成功')
+        }
         dialogVisible.value = false
         getUserList()
-      } catch (error) {
+      } catch {
         ElMessage.error('操作失败')
       } finally {
         submitLoading.value = false
@@ -433,9 +410,20 @@ const handleDialogClose = () => {
   }
 }
 
-// 头像上传成功
-const handleAvatarSuccess = (response: any) => {
-  userForm.avatar = response.data.url
+// 自定义上传：读取为Base64并写入表单
+const uploadAvatar = (options: any) => {
+  const file: File = options.file
+  const reader = new FileReader()
+  reader.onload = () => {
+    const dataUrl = reader.result as string
+    userForm.avatar = dataUrl
+    options.onSuccess?.({ code: 200, data: { url: dataUrl } })
+  }
+  reader.onerror = () => {
+    ElMessage.error('头像上传失败')
+    options.onError?.(new Error('upload failed'))
+  }
+  reader.readAsDataURL(file)
 }
 
 // 头像上传前验证

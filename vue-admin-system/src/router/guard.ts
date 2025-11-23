@@ -1,11 +1,11 @@
-import type { NavigationGuardNext, RouteLocationNormalized } from 'vue-router'
+import type { NavigationGuardNext, RouteLocationNormalized, Router } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import NProgress from 'nprogress'
 
 // 进度条配置
 NProgress.configure({ showSpinner: false })
 
-export function setupRouterGuard(router: any) {
+export function setupRouterGuard(router: Router) {
   // 路由前置守卫
   router.beforeEach(async (to: RouteLocationNormalized, from: RouteLocationNormalized, next: NavigationGuardNext) => {
     // 开始进度条
@@ -39,27 +39,31 @@ export function setupRouterGuard(router: any) {
       return
     }
     
-    // 检查角色权限
     if (to.meta?.roles && Array.isArray(to.meta.roles)) {
-      const hasRole = to.meta.roles.some((role: string) => authStore.hasRole(role))
-      if (!hasRole) {
+      const allow = to.meta.roles.some((role: string) => authStore.hasRole(role))
+      if (!allow) {
+        next('/403')
+        return
+      }
+    }
+
+    if (to.meta?.permissions && Array.isArray(to.meta.permissions)) {
+      const allow = to.meta.permissions.some((p: string) => authStore.hasPermission(p))
+      if (!allow) {
         next('/403')
         return
       }
     }
     
-    // 如果用户信息不存在，获取用户信息
-    // if (!authStore.userInfo) {
-    //   try {
-    //     await authStore.getUserInfo()
-    //   } catch (error) {
-    //     console.log('sssss')
-    //     // 获取用户信息失败，跳转到登录页
-    //     // authStore.logout()
-    //     next('/login')
-    //     return
-    //   }
-    // }
+    if (!authStore.userInfo) {
+      try {
+        await authStore.getUserInfo()
+      } catch {
+        authStore.logout()
+        next('/login')
+        return
+      }
+    }
     
     next()
   })
@@ -71,7 +75,7 @@ export function setupRouterGuard(router: any) {
   })
   
   // 错误处理
-  router.onError((error: any) => {
+  router.onError((error: unknown) => {
     console.error('路由错误:', error)
     NProgress.done()
   })

@@ -1,0 +1,11 @@
+[
+  {
+    "id": 1,
+    "username": "admin",
+    "salt": "seed",
+    "hash": "e297fa13af08eaf3ea730c282efdf08f0dc0f3b09142c07e535edb4d2df8d57b",
+    "roles": [
+      "admin"
+    ]
+  }
+]

@@ -66,12 +66,17 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useMenuStore } from '@/stores/menu'
 import { useAppStore } from '@/stores/app'
+import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
 const menuStore = useMenuStore()
 const appStore = useAppStore()
+const authStore = useAuthStore()
 
-const menuList = computed(() => menuStore.menuList)
+const menuList = computed(() => {
+  const roles = authStore.userInfo?.roles || []
+  return roles.length ? menuStore.getMenusByRole(roles) : menuStore.menuList
+})
 const isCollapse = computed(() => appStore.sidebarCollapsed)
 
 const activeMenu = computed(() => {

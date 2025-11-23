@@ -12,12 +12,15 @@
     "preview": "vite preview",
     "build-only": "vite build",
     "type-check": "vue-tsc --build",
-    "lint": "eslint . --fix --cache"
+    "lint": "eslint . --fix --cache",
+    "start": "node ./server/index.mjs"
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.2",
     "@types/nprogress": "^0.2.3",
     "axios": "^1.13.2",
+    "better-sqlite3": "^12.4.6",
+    "@vercel/blob": "^0.23.0",
     "element-plus": "^2.11.8",
     "nprogress": "^0.2.0",
     "pinia": "^3.0.3",

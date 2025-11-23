@@ -39,7 +39,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, nextTick } from 'vue'
+import { ref, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 interface TagView {
@@ -120,14 +120,6 @@ const closeAllTags = () => {
     goToTag(affixTag)
   }
   hideContextMenu()
-}
-
-// 显示右键菜单
-const showContextMenu = (tag: TagView, event: MouseEvent) => {
-  selectedTag.value = tag
-  contextMenuLeft.value = event.clientX
-  contextMenuTop.value = event.clientY
-  contextMenuVisible.value = true
 }
 
 // 隐藏右键菜单

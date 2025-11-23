@@ -111,20 +111,21 @@ export const useMenuStore = defineStore('menu', () => {
     return flattenMenu(menuList.value)
   }
   
-  // 根据角色获取菜单
+  // 根据角色获取菜单（不修改原菜单，返回新数组）
   const getMenusByRole = (roles: string[]) => {
     const filterMenu = (menus: Menu[]): Menu[] => {
-      return menus.filter(menu => {
-        if (menu.meta?.roles && !menu.meta.roles.some(role => roles.includes(role))) {
-          return false
-        }
-        if (menu.children) {
-          menu.children = filterMenu(menu.children)
-        }
-        return true
-      })
+      return menus
+        .map(menu => {
+          const children = menu.children ? filterMenu(menu.children) : undefined
+          return { ...menu, children }
+        })
+        .filter(menu => {
+          if (menu.meta?.roles && !menu.meta.roles.some(role => roles.includes(role))) {
+            return false
+          }
+          return true
+        })
     }
-    
     return filterMenu(menuList.value)
   }
   
